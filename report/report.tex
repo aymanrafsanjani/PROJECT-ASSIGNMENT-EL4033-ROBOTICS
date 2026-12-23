@@ -3,6 +3,7 @@
 \usepackage[utf8]{inputenc}
 \usepackage{amsmath,amssymb,amsthm,booktabs,graphicx,cite,xcolor,tikz,url}
 \usepackage{array}
+\usepackage{xurl}
 \usepackage[hidelinks]{hyperref}
 \usetikzlibrary{arrows.meta,positioning}
 \newtheorem{prop}{Proposition}
@@ -12,8 +13,16 @@
 \graphicspath{{figures/}}\makeatletter\newcommand{\rawinput}[1]{\@@input #1 }\makeatother
 \begin{document}
 \title{Quadrotor Goal Reaching with Static Obstacle Avoidance in 2D Environments: NMPC versus Deep Sets}
-\author{Aliyah~Vida~Rahmah~(13223025), Naia~Prihallysta~(13223031), Raihan~Maulana~(13223056), Rifqi~Bambang~Ar~Rasyid~(13223052), and~Ayman~Rafsanjani~Natawijaya~(13223111)%
-\thanks{EL4033 Robotics, 2026-2027/I. Code: \url{https://github.com/aymanrafsanjani/PROJECT-ASSIGNMENT-EL4033-ROBOTICS}. Video: \todo{YouTube link}.}}
+% Author blocks in the IEEE conference style, laid out by hand because the
+% journal mode of IEEEtran does not support \IEEEauthorblockN/A.
+\newcommand{\authblock}[2]{\begin{tabular}[t]{@{}c@{}}{\large #1}\\[1pt]
+\normalsize\textit{Dept. of Electrical Engineering}\\\normalsize\textit{Institut Teknologi Bandung}\\
+\normalsize Bandung, Indonesia\\\normalsize #2\end{tabular}}
+\author{\authblock{Aliyah Vida Rahmah}{13223025@stei.itb.ac.id}\hfill
+\authblock{Naia Prihallysta}{13223031@stei.itb.ac.id}\hfill
+\authblock{Raihan Maulana}{13223056@stei.itb.ac.id}\\[10pt]
+\hspace*{0.16\textwidth}\authblock{Rifqi Bambang Ar Rasyid}{13223052@stei.itb.ac.id}\hfill
+\authblock{Ayman Rafsanjani Natawijaya}{13223111@stei.itb.ac.id}\hspace*{0.16\textwidth}}
 \markboth{EL4033 Robotics Project, December 2026}{}
 \maketitle
 \input{abstract}
@@ -30,6 +39,8 @@ Two families of methods address this problem. Optimization-based control uses a 
 
 \subsection{Contributions}
 We contribute (i) a comparison of NMPC and a Deep Sets policy with the same model, maps, sensor data and metrics; (ii) an analysis of feasibility, local stability, wind-induced error, permutation invariance and sensitivity, each checked numerically; and (iii) ablations of the training method, the pooling operator, the network structure and a safety filter.
+
+The source code, data, trained models and instructions to reproduce all results are available at \url{https://github.com/aymanrafsanjani/PROJECT-ASSIGNMENT-EL4033-ROBOTICS}. A video summary of the project is available at \url{https://youtu.be/6cFarYDOXE0}.
 
 \section{Problem Formulation and Modelling}
 \subsection{Task and Assumptions}

@@ -15,7 +15,7 @@ Baselines and ablations: artificial potential field (APF), behaviour cloning
 ![Trajectories](results/figures/trajectories.png)
 
 - Report: `report/report.pdf`
-- Video: <!-- TODO: YouTube link -->
+- Video (YouTube): https://youtu.be/6cFarYDOXE0
 
 ## 1. Environment
 
@@ -125,3 +125,17 @@ The folder is self-contained, so it can also be uploaded to Overleaf as a projec
 | Rifqi Bambang Ar Rasyid (13223052) | [@rifqiarrasyid](https://github.com/rifqiarrasyid) | Deep Sets policy (deep learning) | III-B, IV-D, IV-E | `learned.py`, `train.py` | behaviour cloning vs. DAgger, max vs. sum pooling, MLP |
 | Raihan Maulana (13223056) | [@InariShuzii](https://github.com/InariShuzii) | Evaluation and analysis | IV-B, IV-C, V | `evaluate.py`, `analysis.py`, `figures.py` | tests on 300 maps, stability, wind, computation time |
 | Naia Prihallysta (13223031) | [@NP-04](https://github.com/NP-04) | Safety filter, discussion and video | I, III-C, VI, VII | `SafetyFilter` in `learned.py`, `demo.py` | DS+CBF, concave trap |
+
+## 9. Generative AI declaration
+
+- **Tool:** Claude (Anthropic), including its coding agent Claude Code.
+- **Purpose:** code generation, running the experiments and analyzing the data,
+  generating the figures and videos, writing the report, and helping the members
+  understand the research literature.
+- **Parts produced with its help:** the source code in `src/` (simulator, NMPC and
+  potential field controllers, Deep Sets and MLP policies, safety filter, training,
+  evaluation, analysis and figure scripts), the simulation experiments and their
+  results in `data/`, `models/` and `results/`, the figures, tables and videos, and
+  the text of the report.
+
+The same statement is in the report, before the references.

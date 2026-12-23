@@ -16,6 +16,21 @@
 \thanks{EL4033 Robotics, 2026-2027/I, Group \todo{number}. Code: \url{https://github.com/aymanrafsanjani/PROJECT-ASSIGNMENT-EL4033-ROBOTICS}. Video: \todo{YouTube link}.}}
 \markboth{EL4033 Robotics Project, December 2026}{}
 \maketitle
+\input{abstract}
+
+\section{Introduction}
+\IEEEPARstart{A}{quadrotor} that flies between trees, columns or shelves must reach its goal quickly and must not touch anything on the way. These two aims conflict, because the shortest path passes close to the obstacles. The vehicle also cannot stop or turn at once: it accelerates only by tilting, and its tilt is limited.
+
+Two families of methods address this problem. Optimization-based control uses a model to predict the motion and solves a constrained problem at every step. Learning-based control moves this effort offline and evaluates a neural network online. We ask three questions. How close does a learned policy come to the optimizer that taught it? What does it gain in computation time? Under which conditions does each approach fail?
+
+\subsection{Related Work}
+\emph{Classical methods.} Artificial potential fields~\cite{khatib1986} are cheap but have local minima. Nonlinear model predictive control (NMPC) handles the dynamics, input limits and collision constraints in one problem, and Kamel~\emph{et~al.}~\cite{kamel2017} used it for reactive avoidance on real micro aerial vehicles. A distance constraint becomes active only near the obstacle. Zeng~\emph{et~al.}~\cite{zeng2021} replaced it with a discrete-time control barrier function (DCBF), which makes the controller react earlier. Recent work extends NMPC to onboard sensing: Jacquet~\emph{et~al.}~\cite{jacquet2025} encode a range image as a neural signed distance field inside the NMPC constraint. Structure-exploiting solvers such as FATROP~\cite{vanroye2023} have reduced solution times to milliseconds.
+
+\emph{Learning-based methods.} Imitation learning copies an expert. Stev\v{s}i\'c~\emph{et~al.}~\cite{stevsic2018} learned quadrotor path following and avoidance from a model predictive controller, and Bhattacharya~\emph{et~al.}~\cite{bhattacharya2024} compared vision transformers with other networks trained on a privileged expert. Qiu~\emph{et~al.}~\cite{qiu2025} use the same planar attitude-driven quadrotor model as we do, with an MPC expert, and inject disturbances during data collection to make the student safer. Reinforcement learning has outperformed optimal control in drone racing~\cite{song2023}, but needs a designed reward and far more simulation. For inputs that are sets, Deep Sets~\cite{zaheer2017} give networks that ignore the order of the elements. GLAS~\cite{riviere2020} combines Deep Sets, imitation learning and a safety module for multi-robot planning, and is the closest work to our learned approach.
+
+\subsection{Contributions}
+We contribute (i) a comparison of NMPC and a Deep Sets policy with the same model, maps, sensor data and metrics; (ii) an analysis of feasibility, local stability, wind-induced error, permutation invariance and sensitivity, each checked numerically; and (iii) ablations of the training method, the pooling operator, the network structure and a safety filter.
+
 \section{Problem Formulation and Modelling}
 \subsection{Task and Assumptions}
 A quadrotor starts at rest at $\vp_0$ in a planar workspace of about $10\times 8$~m and must stop at a goal $\vg$. The map contains $M$ circular obstacles $\vo_j=(\mathbf{c}_j,r_j)$, with center $\mathbf{c}_j\in\R^2$ and radius $r_j$. We assume that

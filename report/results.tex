@@ -86,3 +86,31 @@ All NMPC runs stop inside the trap and time out without contact. The way out fir
 
 The safety filter removes all collisions in the trap and turns them into timeouts. It also raises the dense result to 100\% and lowers the collision rate in the combined test from 11.3 to 4.3\%. The price is a 6\% longer arrival time on nominal maps.
 
+\section{Discussion}
+\subsection{When to Prefer Which Approach}
+\emph{NMPC} is preferable when the model is good, a capable onboard computer is available, and limits or goals change often. A new speed limit or margin is one changed number, whereas the policy needs new data. Its constraints are explicit, and when it fails here, it mostly stops instead of crashing. Its weaknesses are the iterative solver, whose convergence is not guaranteed, and its local view.
+
+\emph{Deep Sets} is preferable when computation is scarce, for example on a microcontroller, or when many vehicles are controlled at once. On maps like those in training it is as good as its teacher at a small fraction of the time. It inherits the teacher's limits too: it has no integral action and never learned to leave a dead end. Its main risk is silent failure outside the training distribution.
+
+\emph{The combination} is the most convincing option in our tests. The filter costs little time and checks every command against the known obstacles, which is the same idea as the safety module in GLAS~\cite{riviere2020}. It does not solve dead ends, which need a global planner.
+
+\subsection{Comparison with the State of the Art}
+Our results agree with published trends, although the numbers are not directly comparable because maps, sensors and speeds differ. Qiu~\emph{et~al.}~\cite{qiu2025} use nearly the same quadrotor model and an MPC expert, and report simulated safety rates of 41\% for behavior cloning and 73\% for their method. We see the same weakness of behavior cloning. Our higher final success is expected, since our policy receives exact obstacle positions. The NMPC of Jacquet~\emph{et~al.}~\cite{jacquet2025} needs about 15~ms on flight hardware with a neural obstacle model, which shows that perception makes NMPC considerably more expensive than in our study. NMPC-DCBF follows~\cite{zeng2021} and shows the benefit reported there: it reacts earlier and keeps nearly twice the clearance of the distance constraint for 1.6\% more flight time.
+
+\subsection{Limitations and Future Work}
+The study has five main limitations. (i)~It is purely simulated, with planar motion and constant altitude. (ii)~Obstacles are circles with known positions, so perception is not tested. (iii)~The attitude loop is a first-order model, and aerodynamic effects near obstacles are ignored. (iv)~Three training seeds give only a rough estimate of the spread. (v)~The filter ignores the attitude lag and has no formal guarantee. Future work should add a disturbance observer or integral action to both approaches, include concave shapes in training or use a global planner, and test on a real vehicle.
+
+\section{Conclusion}
+We compared NMPC with a Deep Sets policy for planar quadrotor goal reaching among static obstacles. Trained with DAgger on an NMPC expert, the policy matches the optimizer on random maps, including maps with more obstacles than in training, and is about 90 times faster. Three findings go beyond this comparison. Behavior cloning alone fails despite its lower offline error. Permutation-invariant structure matters, since a flat network of equal size is clearly worse. And both approaches fail in a concave trap: NMPC stops, while the policy mostly crashes. A safety filter prevents the crashes but does not lead out of the trap. For this task, we recommend the learned policy with a safety filter when computing power is limited, and NMPC-DCBF when it is not.
+
+\section*{Contribution Statement}
+Table~\ref{tab:contrib} lists the responsibility of each member and the parts that the member produced.
+\begin{table}[!h]\centering\caption{Task Decomposition and Individual Contributions}\label{tab:contrib}\footnotesize\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{2.75cm}>{\raggedright\arraybackslash}p{2.3cm}>{\raggedright\arraybackslash}p{3.1cm}@{}}\toprule
+Name (NIM)&Main responsibility&Sections, code, experiments\\\midrule
+Aliyah Vida Rahmah (13223025)&\todo{fill in}&\todo{fill in}\\
+Naia Prihallysta (13223031)&\todo{fill in}&\todo{fill in}\\
+Raihan Maulana (13223056)&\todo{fill in}&\todo{fill in}\\
+Rifqi Bambang Ar Rasyid (13223052)&\todo{fill in}&\todo{fill in}\\
+Ayman Rafsanjani Natawijaya (13223111)&\todo{fill in}&\todo{fill in}\\\bottomrule
+\end{tabular}\end{table}

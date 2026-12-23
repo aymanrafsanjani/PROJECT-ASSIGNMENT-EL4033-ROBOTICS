@@ -1,0 +1,6 @@
+\begin{abstract}
+A quadrotor that must reach a goal among obstacles can be controlled by online optimization or by a learned policy. This paper compares the two on the same task: planar goal reaching with circular static obstacles. The classical approach is nonlinear model predictive control (NMPC), with either distance constraints or discrete-time control barrier functions. The learned approach is a Deep Sets policy, which accepts any number of obstacles in any order and is trained to imitate NMPC with DAgger. On 300 random maps per condition, the policy succeeds in 100\% of nominal episodes and in more than 99\% with denser maps, sensor noise, wind or model mismatch, which matches NMPC. It needs a median of 0.04~ms per step, compared with 3.6~ms for NMPC. Behavior cloning with the same network reaches only 44\%. We analyze feasibility, local stability, wind-induced error and permutation invariance, and confirm the predictions in simulation. In a concave trap, NMPC stops, while the policy collides in 92\% of the runs. A control barrier function filter removes these collisions but does not free the vehicle.
+\end{abstract}
+\begin{IEEEkeywords}
+Quadrotor, obstacle avoidance, nonlinear model predictive control, imitation learning, Deep Sets, control barrier function.
+\end{IEEEkeywords}

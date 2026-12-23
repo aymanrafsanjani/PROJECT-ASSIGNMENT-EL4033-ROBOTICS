@@ -4,6 +4,14 @@
 \begin{proof}Choose $\vu_k=0$ and simulate \eqref{eq:model}. All $h_j$ and $\vv_k$ are finite, so a large enough $s_k$ satisfies the constraints. The second claim follows by applying \eqref{eq:dcbf} $k$ times with $0<\gamma\le1$.\end{proof}
 The bound explains the choice of $\gamma$. With $\gamma=1$ it only requires $h_j\ge0$, so the vehicle may approach at full speed until the constraint becomes active. With $\gamma=0.3$ the barrier can shrink by at most 30\% per 0.1~s, which limits the closing speed near an obstacle. Safety holds for the predicted trajectory of the nominal model at the sampling instants, and the margin $\delta$ covers model error and motion between samples. Because the slack is allowed, safety is not guaranteed in every state.
 
+\subsection{Properties of the Deep Sets Policy}
+\begin{prop}\label{prop:ds}For every permutation $\sigma$, $\pi_w(\vx,\vg,\{\vo_{\sigma(j)}\})=\pi_w(\vx,\vg,\{\vo_j\})$. If $\varphi$ and $\rho$ have Lipschitz constants $L_\varphi$ and $L_\rho$, and each obstacle feature changes by at most $\epsilon$, then $\|\Delta\vu\|\le u_{\max}L_\rho L_\varphi\sqrt M\,\epsilon$.\end{prop}
+\begin{proof}The elementwise maximum does not depend on the order of its arguments. For the bound, $|\max_ja_{ji}-\max_jb_{ji}|\le\max_j|a_{ji}-b_{ji}|$ for each code entry $i$. Hence $\|\Delta\vz\|^2\le\sum_i\max_j|\Delta\varphi_{ji}|^2\le\sum_j\|\Delta\varphi_j\|^2\le ML_\varphi^2\epsilon^2$. The function $\tanh$ has Lipschitz constant 1.\end{proof}
+A product of the spectral norms of the weight matrices bounds $L_\varphi$ and $L_\rho$, since ReLU also has constant 1.
+
+\subsection{Imitation Error}
+Let $\varepsilon$ be the per-step imitation error under the training distribution and $T$ the episode length in steps. Behavior cloning can lose $O(\varepsilon T^2)$ compared with the expert, because one error leads to states without training data, where further errors follow. DAgger trains on the states that the student visits and reduces the loss to $O(\varepsilon T)$ when the expert can recover from single errors~\cite{ross2011}. Here $T\approx100$, so the difference matters.
+
 \subsection{Computational Complexity}
 One interior-point iteration of a structure-exploiting solver costs $O\bigl(N(n_x+n_u)^3+NM(n_x+n_u)^2\bigr)$, and the number of iterations varies with the state. Deep Sets costs $O(M)$ passes of $\varphi$ and one pass of $\rho$, about $9.0\times10^3M+2.6\times10^4$ multiplications, with no iteration. Its worst-case time is therefore known in advance.
 

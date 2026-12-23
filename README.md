@@ -115,3 +115,13 @@ cd report && latexmk -pdf report.tex
 ```
 
 The folder is self-contained, so it can also be uploaded to Overleaf as a project.
+
+## 8. Team and individual contributions
+
+| Member (NIM) | GitHub | Work package | Report sections | Code | Experiments |
+|---|---|---|---|---|---|
+| Aliyah Vida Rahmah (13223025) | [@aliyahvida](https://github.com/aliyahvida) | Model and simulator | II | `quad.py` | map generation, wind, noise, model mismatch |
+| Ayman Rafsanjani Natawijaya (13223111) | [@aymanrafsanjani](https://github.com/aymanrafsanjani) | NMPC (classical approach) | III-A, IV-A, IV-F | `classical.py` | NMPC, NMPC-DCBF, potential field, horizon sweep |
+| Rifqi Bambang Ar Rasyid (13223052) | [@rifqiarrasyid](https://github.com/rifqiarrasyid) | Deep Sets policy (deep learning) | III-B, IV-D, IV-E | `learned.py`, `train.py` | behaviour cloning vs. DAgger, max vs. sum pooling, MLP |
+| Raihan Maulana (13223056) | [@InariShuzii](https://github.com/InariShuzii) | Evaluation and analysis | IV-B, IV-C, V | `evaluate.py`, `analysis.py`, `figures.py` | tests on 300 maps, stability, wind, computation time |
+| Naia Prihallysta (13223031) | [@NP-04](https://github.com/NP-04) | Safety filter, discussion and video | I, III-C, VI, VII | `SafetyFilter` in `learned.py`, `demo.py` | DS+CBF, concave trap |

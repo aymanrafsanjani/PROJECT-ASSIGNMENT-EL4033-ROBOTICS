@@ -1,0 +1,9 @@
+\section{Mathematical Analysis}\label{sec:analysis}
+\subsection{Feasibility and Safety of NMPC}
+\begin{prop}Problem \eqref{eq:nmpc} is feasible for every measured state. If a solution has $s_k=0$ for all $k$ and $h_j(\vx_0)\ge0$, then $h_j(\vx_k)\ge(1-\gamma)^kh_j(\vx_0)\ge0$ along the prediction.\end{prop}
+\begin{proof}Choose $\vu_k=0$ and simulate \eqref{eq:model}. All $h_j$ and $\vv_k$ are finite, so a large enough $s_k$ satisfies the constraints. The second claim follows by applying \eqref{eq:dcbf} $k$ times with $0<\gamma\le1$.\end{proof}
+The bound explains the choice of $\gamma$. With $\gamma=1$ it only requires $h_j\ge0$, so the vehicle may approach at full speed until the constraint becomes active. With $\gamma=0.3$ the barrier can shrink by at most 30\% per 0.1~s, which limits the closing speed near an obstacle. Safety holds for the predicted trajectory of the nominal model at the sampling instants, and the margin $\delta$ covers model error and motion between samples. Because the slack is allowed, safety is not guaranteed in every state.
+
+\subsection{Computational Complexity}
+One interior-point iteration of a structure-exploiting solver costs $O\bigl(N(n_x+n_u)^3+NM(n_x+n_u)^2\bigr)$, and the number of iterations varies with the state. Deep Sets costs $O(M)$ passes of $\varphi$ and one pass of $\rho$, about $9.0\times10^3M+2.6\times10^4$ multiplications, with no iteration. Its worst-case time is therefore known in advance.
+

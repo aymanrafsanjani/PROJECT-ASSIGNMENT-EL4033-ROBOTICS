@@ -118,6 +118,8 @@ with $\lambda_1=\lambda_2=3$~s$^{-1}$ and margin 0.10~m. This two-variable quadr
 \subsection{Baselines and Ablations}
 \emph{APF} is a potential field whose three gains were chosen from 36 combinations on validation maps. \emph{DS-sum} replaces the maximum in \eqref{eq:ds} with a sum. \emph{MLP} is a flat network with 35\,282 weights that receives the eight nearest obstacles, sorted by clearance and concatenated. DS-sum and MLP are trained with the same DAgger procedure.
 
+\input{results}
+
 \bibliographystyle{IEEEtran}
 \bibliography{refs}
 \end{document}

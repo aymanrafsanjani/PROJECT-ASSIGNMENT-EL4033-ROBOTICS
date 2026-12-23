@@ -1,0 +1,26 @@
+\section{Mathematical Analysis}\label{sec:analysis}
+\subsection{Feasibility and Safety of NMPC}
+\begin{prop}Problem \eqref{eq:nmpc} is feasible for every measured state. If a solution has $s_k=0$ for all $k$ and $h_j(\vx_0)\ge0$, then $h_j(\vx_k)\ge(1-\gamma)^kh_j(\vx_0)\ge0$ along the prediction.\end{prop}
+\begin{proof}Choose $\vu_k=0$ and simulate \eqref{eq:model}. All $h_j$ and $\vv_k$ are finite, so a large enough $s_k$ satisfies the constraints. The second claim follows by applying \eqref{eq:dcbf} $k$ times with $0<\gamma\le1$.\end{proof}
+The bound explains the choice of $\gamma$. With $\gamma=1$ it only requires $h_j\ge0$, so the vehicle may approach at full speed until the constraint becomes active. With $\gamma=0.3$ the barrier can shrink by at most 30\% per 0.1~s, which limits the closing speed near an obstacle. Safety holds for the predicted trajectory of the nominal model at the sampling instants, and the margin $\delta$ covers model error and motion between samples. Because the slack is allowed, safety is not guaranteed in every state.
+
+\subsection{Local Stability}
+Near the goal, no obstacle or input constraint is active, and NMPC with an LQR-based terminal cost approximates an infinite-horizon regulator~\cite{mayne2000}. We test local stability of both controllers in the same way. We find the rest point $\vx_e$ with $\pi(\vx_e)=0$, linearize the sampled closed loop $\vx^+=\Phi(\vx,\pi(\vx))$ there by central differences, and compute the spectral radius $\varrho$. If $\varrho<1$, the rest point is locally exponentially stable.
+
+For a learned policy, $\pi_w(\vx_g)$ is generally not zero, so the rest point is displaced from the goal by about $\|K_p^{-1}\pi_w(\vx_g)\|$, where $K_p=-\partial\pi_w/\partial\vp$. The task can be completed only if this displacement stays below the goal tolerance.
+
+\subsection{Error Caused by Constant Wind}
+Neither controller contains integral action. In steady state with wind $w$ along $x$, \eqref{eq:model} requires $g\tan\theta=-w$ and $\theta_c=\theta$ for $k=1$. Linearizing the policy as $\theta_c=-K_pe_x-K_\theta\theta$, with $e_x=p_x-g_x$, gives
+\begin{equation}e_x=\frac{1+K_\theta}{gK_p}\,w=:\kappa w.\label{eq:wind}\end{equation}
+Arrival is therefore impossible once $\kappa w$ exceeds the 0.15~m tolerance, no matter how well the obstacles are avoided.
+
+\subsection{Properties of the Deep Sets Policy}
+\begin{prop}\label{prop:ds}For every permutation $\sigma$, $\pi_w(\vx,\vg,\{\vo_{\sigma(j)}\})=\pi_w(\vx,\vg,\{\vo_j\})$. If $\varphi$ and $\rho$ have Lipschitz constants $L_\varphi$ and $L_\rho$, and each obstacle feature changes by at most $\epsilon$, then $\|\Delta\vu\|\le u_{\max}L_\rho L_\varphi\sqrt M\,\epsilon$.\end{prop}
+\begin{proof}The elementwise maximum does not depend on the order of its arguments. For the bound, $|\max_ja_{ji}-\max_jb_{ji}|\le\max_j|a_{ji}-b_{ji}|$ for each code entry $i$. Hence $\|\Delta\vz\|^2\le\sum_i\max_j|\Delta\varphi_{ji}|^2\le\sum_j\|\Delta\varphi_j\|^2\le ML_\varphi^2\epsilon^2$. The function $\tanh$ has Lipschitz constant 1.\end{proof}
+A product of the spectral norms of the weight matrices bounds $L_\varphi$ and $L_\rho$, since ReLU also has constant 1.
+
+\subsection{Imitation Error}
+Let $\varepsilon$ be the per-step imitation error under the training distribution and $T$ the episode length in steps. Behavior cloning can lose $O(\varepsilon T^2)$ compared with the expert, because one error leads to states without training data, where further errors follow. DAgger trains on the states that the student visits and reduces the loss to $O(\varepsilon T)$ when the expert can recover from single errors~\cite{ross2011}. Here $T\approx100$, so the difference matters.
+
+\subsection{Computational Complexity}
+One interior-point iteration of a structure-exploiting solver costs $O\bigl(N(n_x+n_u)^3+NM(n_x+n_u)^2\bigr)$, and the number of iterations varies with the state. Deep Sets costs $O(M)$ passes of $\varphi$ and one pass of $\rho$, about $9.0\times10^3M+2.6\times10^4$ multiplications, with no iteration. Its worst-case time is therefore known in advance.

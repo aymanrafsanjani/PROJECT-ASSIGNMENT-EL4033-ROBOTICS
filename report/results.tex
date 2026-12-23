@@ -4,6 +4,16 @@
 \begin{proof}Choose $\vu_k=0$ and simulate \eqref{eq:model}. All $h_j$ and $\vv_k$ are finite, so a large enough $s_k$ satisfies the constraints. The second claim follows by applying \eqref{eq:dcbf} $k$ times with $0<\gamma\le1$.\end{proof}
 The bound explains the choice of $\gamma$. With $\gamma=1$ it only requires $h_j\ge0$, so the vehicle may approach at full speed until the constraint becomes active. With $\gamma=0.3$ the barrier can shrink by at most 30\% per 0.1~s, which limits the closing speed near an obstacle. Safety holds for the predicted trajectory of the nominal model at the sampling instants, and the margin $\delta$ covers model error and motion between samples. Because the slack is allowed, safety is not guaranteed in every state.
 
+\subsection{Local Stability}
+Near the goal, no obstacle or input constraint is active, and NMPC with an LQR-based terminal cost approximates an infinite-horizon regulator~\cite{mayne2000}. We test local stability of both controllers in the same way. We find the rest point $\vx_e$ with $\pi(\vx_e)=0$, linearize the sampled closed loop $\vx^+=\Phi(\vx,\pi(\vx))$ there by central differences, and compute the spectral radius $\varrho$. If $\varrho<1$, the rest point is locally exponentially stable.
+
+For a learned policy, $\pi_w(\vx_g)$ is generally not zero, so the rest point is displaced from the goal by about $\|K_p^{-1}\pi_w(\vx_g)\|$, where $K_p=-\partial\pi_w/\partial\vp$. The task can be completed only if this displacement stays below the goal tolerance.
+
+\subsection{Error Caused by Constant Wind}
+Neither controller contains integral action. In steady state with wind $w$ along $x$, \eqref{eq:model} requires $g\tan\theta=-w$ and $\theta_c=\theta$ for $k=1$. Linearizing the policy as $\theta_c=-K_pe_x-K_\theta\theta$, with $e_x=p_x-g_x$, gives
+\begin{equation}e_x=\frac{1+K_\theta}{gK_p}\,w=:\kappa w.\label{eq:wind}\end{equation}
+Arrival is therefore impossible once $\kappa w$ exceeds the 0.15~m tolerance, no matter how well the obstacles are avoided.
+
 \subsection{Properties of the Deep Sets Policy}
 \begin{prop}\label{prop:ds}For every permutation $\sigma$, $\pi_w(\vx,\vg,\{\vo_{\sigma(j)}\})=\pi_w(\vx,\vg,\{\vo_j\})$. If $\varphi$ and $\rho$ have Lipschitz constants $L_\varphi$ and $L_\rho$, and each obstacle feature changes by at most $\epsilon$, then $\|\Delta\vu\|\le u_{\max}L_\rho L_\varphi\sqrt M\,\epsilon$.\end{prop}
 \begin{proof}The elementwise maximum does not depend on the order of its arguments. For the bound, $|\max_ja_{ji}-\max_jb_{ji}|\le\max_j|a_{ji}-b_{ji}|$ for each code entry $i$. Hence $\|\Delta\vz\|^2\le\sum_i\max_j|\Delta\varphi_{ji}|^2\le\sum_j\|\Delta\varphi_j\|^2\le ML_\varphi^2\epsilon^2$. The function $\tanh$ has Lipschitz constant 1.\end{proof}
@@ -14,4 +24,65 @@ Let $\varepsilon$ be the per-step imitation error under the training distributio
 
 \subsection{Computational Complexity}
 One interior-point iteration of a structure-exploiting solver costs $O\bigl(N(n_x+n_u)^3+NM(n_x+n_u)^2\bigr)$, and the number of iterations varies with the state. Deep Sets costs $O(M)$ passes of $\varphi$ and one pass of $\rho$, about $9.0\times10^3M+2.6\times10^4$ multiplications, with no iteration. Its worst-case time is therefore known in advance.
+
+\section{Experiments and Results}
+\subsection{Setup}
+All experiments run in our Python simulator, which integrates \eqref{eq:model} with a 0.01~s Runge--Kutta step and holds each command for 0.05~s. Every controller flies the same maps with the same noise and wind realizations. Table~\ref{tab:cond} lists the conditions. The controllers never see the wind or the changed parameters. Each learned method is trained with three random seeds, and we report the mean and standard deviation over the seeds. Classical controllers are deterministic, so for them we give 95\% Wilson intervals in the text where they matter.
+
+\begin{table}[t]\centering\caption{Test Conditions (300 Maps Each, 100 for the Trap)}\label{tab:cond}\footnotesize\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lp{6.5cm}@{}}\toprule
+Nominal&3--8 obstacles, as in training\\
+Dense&9--12 obstacles, more than in training\\
+Noise&std.\ 3~cm (position), 5~cm/s (velocity), 0.01~rad (attitude), 5~cm (obstacle center), new at every step\\
+Wind&constant 0.3~m/s$^2$ in a random direction, gusts of 0.3~m/s$^2$ std.\\
+Mismatch&$\tau\times1.6$, $k\times0.85$, $d\times1.5$ in the plant only\\
+Combined&dense maps, noise, mismatch, and wind and gusts of 0.6~m/s$^2$\\
+Trap&seven overlapping discs in an arc open toward the start\\\bottomrule
+\end{tabular}\end{table}
+
+\begin{table*}[t]\centering\caption{Success Rate in Percent (Learned Methods: Mean $\pm$ Standard Deviation over Three Training Seeds)}\label{tab:success}\footnotesize
+\begin{tabular}{@{}lccccccc@{}}\toprule
+Method&Nominal&Dense&Noise&Wind&Mismatch&Combined&Trap\\\midrule
+\rawinput{table_success.tex}\bottomrule
+\end{tabular}\end{table*}
+
+\begin{figure*}[t]\centering\includegraphics[width=\textwidth]{trajectories}\caption{Example flights. The circle is the start, the star is the goal, and a cross marks a collision. The policies shown use training seed 0.}\label{fig:traj}\end{figure*}
+
+\begin{table}[t]\centering\caption{Flight Quality on Nominal Maps (Successful Episodes, Mean $\pm$ Std.\ over Episodes)}\label{tab:quality}\scriptsize\setlength{\tabcolsep}{2.6pt}
+\begin{tabular}{@{}lccccc@{}}\toprule
+&Coll.&Time&Path&Min.\ clear.&Effort\\
+Method&[\%]&[s]&ratio&[m]&[rad$^2$s]\\\midrule
+\rawinput{table_quality.tex}\bottomrule
+\end{tabular}\end{table}
+
+\subsection{Success and Flight Quality}
+Table~\ref{tab:success} and Fig.~\ref{fig:traj} show the main result. DS-DAgger reaches the goal in all nominal episodes with all three seeds, and it stays above 99\% on dense maps, with noise, with wind and with model mismatch. This equals the NMPC family within the uncertainty of the test: for 300 successes in 300 maps, the 95\% interval is 98.7--100\%. The policy also handles 9--12 obstacles although it was trained with at most eight.
+
+NMPC fails on one nominal map. There the solver does not converge from the first step on, and the vehicle does not leave the start. The same map is solved when IPOPT~\cite{wachter2006} replaces FATROP, so this is a numerical failure and not an infeasible problem. NMPC-DCBF has no such case.
+
+Table~\ref{tab:quality} compares the flights. On maps solved by both, DS-DAgger needs 0.5\% more time than its teacher NMPC-DCBF and flies a 0.3\% shorter path. Compared with NMPC, it needs 2.0\% more time. NMPC passes obstacles at its margin of 0.20~m, whereas NMPC-DCBF and DS-DAgger keep 0.37 and 0.36~m on average. The policy has thus inherited the cautious style of its teacher.
+
+\subsection{Effect of DAgger}
+\begin{figure}[t]\centering\includegraphics[width=\columnwidth]{learning}\caption{Success on 100 validation maps during training. Lines are means and bands are ranges over three seeds. The last point follows a longer training run. Diamonds show behavior cloning, one per seed.}\label{fig:learn}\end{figure}
+DS-BC and DS-DAgger have the same architecture and a similar number of labels (139\,542 and about 125\,300), but the results differ strongly. DS-BC succeeds on only 44.0\% of the nominal maps and varies between 23 and 76\% over the seeds. Its error on the expert's validation data is \emph{lower}, 1.7$^\circ$ compared with 2.3$^\circ$. On the states that each policy visits itself, the order reverses: the error is 12.8$^\circ$ for DS-BC and 6.3$^\circ$ for DS-DAgger. This is the distribution shift discussed in Section~\ref{sec:analysis}. Offline validation error is therefore a poor criterion for selecting such a policy. In Fig.~\ref{fig:learn}, the mean success of Deep Sets rises from 14\% to 97\% in three DAgger iterations.
+
+\subsection{Network Structure and Pooling}
+The flat MLP has as many weights and the same training procedure, but reaches only 73.3\% on nominal and 35.2\% on dense maps. It must learn the same avoidance rule separately for each input slot, and its input jumps when two obstacles change places in the sorted list. Its success was still rising at the end of training, so more data might reduce the gap. Sum pooling matches maximum pooling on nominal maps but falls to 97.0\% on dense maps. A sum grows with $M$ and leaves the range seen in training, whereas a maximum does not.
+
+\subsection{Checks of the Analysis}
+\begin{figure*}[t]\centering\includegraphics[width=\textwidth]{sweeps}\caption{(a) Median computation time per control step on one CPU core. (b) Steady-state error under constant wind: markers are simulations, lines are \eqref{eq:wind}. (c) NMPC success for different horizons, 100 nominal and 30 trap maps.}\label{fig:sweep}\end{figure*}
+\emph{Stability.} On 40 maps, the spectral radius is 0.909 for NMPC-DCBF and at most 0.951 for the policies, so all rest points are locally stable. The rest point of the policies lies 1.1~cm from the goal on average and 2.9~cm at most, well inside the 15~cm tolerance.
+
+\emph{Wind.} Equation \eqref{eq:wind} gives $\kappa=0.315$~s$^2$ for NMPC and 0.386~s$^2$ on average for the policies. In Fig.~\ref{fig:sweep}(b), the prediction for NMPC matches the simulation within 1\%, and that for the policies within 9\% at 1~m/s$^2$. The tolerance is exceeded above 0.48~m/s$^2$ for NMPC and 0.39~m/s$^2$ for Deep Sets. The combined test uses 0.6~m/s$^2$, which explains why most of its failures are timeouts close to the goal: 53.7\% for NMPC and 71.9\% for DS-DAgger.
+
+\emph{Permutation and sensitivity.} Reordering the obstacles changes the output by at most $7\times10^{-16}$~rad, which is rounding error and confirms Proposition~\ref{prop:ds}. The bound $L_\rho L_\varphi$ is between 5\,100 and 8\,600, while the largest local gain measured along the flights is 103 and the median is about 1.3. The bound is valid but far too loose to certify safety.
+
+\emph{Computation time.} Fig.~\ref{fig:sweep}(a) was measured on one core of a cloud CPU. With eight obstacles, the median time per step is 3.6~ms for NMPC with FATROP, 7.9~ms with IPOPT, 0.039~ms for Deep Sets and 0.056~ms with the safety filter. The 99th percentiles are 5.4, 15.9, 0.069 and 0.42~ms. Deep Sets is thus about 90 times faster than NMPC, but both meet the 50~ms control period on this processor. The NMPC time does not depend on $M$ because the problem always contains 12 slots. The filter becomes slower with many obstacles because it is active more often, and still needs only 0.5~ms at $M=12$.
+
+\emph{Horizon.} In Fig.~\ref{fig:sweep}(c), a horizon of 0.3~s collides on 54\% of the maps, while horizons from 0.5 to 2~s succeed on at least 99\%. Our stopping argument for 2~s is therefore conservative: the terminal cost already helps a shorter plan. Longer horizons have two effects. They escape the trap in 27\% of the runs, but nominal success falls to 88\% at 5~s, without any collision. In a check of 50 maps at 4~s, every failure was an episode in which the solver never converged and the vehicle stayed at the start.
+
+\subsection{Concave Trap}
+All NMPC runs stop inside the trap and time out without contact. The way out first leads away from the goal, which raises the cost within the horizon. The policies were never trained on such a shape, and their behavior depends on the seed. DS-DAgger collides in 91.7\% of the runs, but one seed escapes in 24\% of them. DS-sum escapes almost always with two seeds and never with the third. The trap maps are similar to each other, so one favorable maneuver solves nearly all of them, and we do not read this as an advantage of sum pooling. The lesson is that behavior outside the training distribution cannot be predicted from the nominal results, where all these policies look the same.
+
+The safety filter removes all collisions in the trap and turns them into timeouts. It also raises the dense result to 100\% and lowers the collision rate in the combined test from 11.3 to 4.3\%. The price is a 6\% longer arrival time on nominal maps.
 

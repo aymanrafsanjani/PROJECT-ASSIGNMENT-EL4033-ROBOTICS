@@ -1,0 +1,14 @@
+__pycache__/
+.venv/
+*.pyc
+tmp_casadi*
+jit_tmp*
+*.aux
+*.log
+*.out
+*.bbl
+*.blg
+*.fls
+*.fdb_latexmk
+demo.gif
+logs/

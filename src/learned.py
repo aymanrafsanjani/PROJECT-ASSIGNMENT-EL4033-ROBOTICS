@@ -161,3 +161,41 @@ def rmse_deg(net, data):
          for i in range(0, len(s), 8192)]
     return float(np.rad2deg(P.u_max) * np.sqrt(sum(e) / u.numel()))
 
+
+class SafetyFilter:
+    """Second-order CBF filter around a policy (the hybrid controller).
+
+    The commanded attitude is read as a desired acceleration a. For every
+    obstacle, h = |p-o|^2 - D^2 gives the half-plane 2 d'a >= -(2|v|^2 +
+    (l1+l2) h' + l1 l2 h) and a is projected on their intersection by
+    cyclic (Hildreth) projections. The attitude lag is ignored; `margin`
+    is meant to absorb it.
+    """
+
+    def __init__(self, policy, margin=0.10, l1=3.0, l2=3.0, sweeps=30):
+        self.pi, self.margin, self.l1, self.l2, self.sweeps = policy, margin, l1, l2, sweeps
+        self.active = 0
+
+    def reset(self):
+        self.pi.reset(); self.active = 0
+
+    def __call__(self, x, goal, obstacles):
+        u = self.pi(x, goal, obstacles)
+        g, v = 9.81, x[2:4]
+        a = np.array([g * np.tan(u[1]), -g * np.tan(u[0]) / np.cos(u[1])]) - P.drag * v
+        d = x[:2] - obstacles[:, :2]
+        h = (d ** 2).sum(1) - (obstacles[:, 2] + P.radius + self.margin) ** 2
+        A = 2 * d
+        b = -(2 * v @ v + (self.l1 + self.l2) * (A @ v) + self.l1 * self.l2 * h)
+        if np.all(A @ a >= b):
+            return u
+        self.active += 1
+        lam, nn2 = np.zeros(len(b)), (A ** 2).sum(1)
+        for _ in range(self.sweeps):
+            for j in range(len(b)):
+                new = max(0.0, lam[j] + (b[j] - A[j] @ a) / nn2[j])
+                a = a + (new - lam[j]) * A[j]
+                lam[j] = new
+        a = a + P.drag * v
+        th = np.arctan(a[0] / g)
+        return np.clip(np.array([-np.arctan(a[1] * np.cos(th) / g), th]), -P.u_max, P.u_max)

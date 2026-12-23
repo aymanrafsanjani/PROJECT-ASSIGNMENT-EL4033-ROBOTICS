@@ -80,6 +80,37 @@ The terminal weight $P$ is the solution of the continuous algebraic Riccati equa
 
 The problem is transcribed by multiple shooting in CasADi~\cite{andersson2019} with 12 obstacle slots and solved with FATROP~\cite{vanroye2023}. Unused slots hold a distant dummy obstacle. The solver is warm started with the previous solution. If it fails, the shifted previous plan is applied.
 
+\subsection{Deep-Learning Approach: Deep Sets Policy}
+\begin{figure}[t]\centering
+\begin{tikzpicture}[font=\scriptsize,>=Latex,node distance=3.2mm,
+b/.style={draw,rounded corners=1pt,minimum height=5.2mm,inner sep=2.5pt,align=center},n/.style={b,fill=orange!18},s/.style={b,fill=blue!9}]
+\node[s](o1){$[\mathbf{f}_1,\mathbf{s}]$};\node[s,below=1.2mm of o1](o2){$[\mathbf{f}_2,\mathbf{s}]$};\node[below=-.2mm of o2](d){$\vdots$};\node[s,below=0mm of d](oM){$[\mathbf{f}_M,\mathbf{s}]$};
+\foreach \i in {1,2,M}{\node[n,right=5mm of o\i](p\i){$\varphi$: 64--64--64};\draw[->](o\i)--(p\i);}
+\node[b,right=6mm of p2,yshift=-1.5mm](pool){pool\\$\max_j$};
+\foreach \i in {1,2,M}{\draw[->](p\i.east)--(pool.west);}
+\node[n,right=4mm of pool](r){$\rho$: 128--128};\draw[->](pool)--node[above]{$\vz$}(r);
+\node[b,right=4mm of r](t){$u_{\max}$\\$\tanh$};\draw[->](r)--(t);\draw[->](t.east)--++(3.5mm,0)node[right,inner sep=1pt]{$\vu$};
+\node[s,above=5mm of r](s){state $\mathbf{s}$};\draw[->](s)--(r);
+\end{tikzpicture}
+\caption{Deep Sets policy. The same network $\varphi$ encodes every obstacle, and an elementwise maximum merges the codes, so the output does not depend on the order of the obstacles and any $M\geq1$ is accepted.}\label{fig:net}\end{figure}
+
+\subsubsection{Architecture}
+The policy (Fig.~\ref{fig:net}) is
+\begin{equation}
+\pi_w(\vx,\vg,\mathcal{O})=u_{\max}\tanh\!\Bigl(\rho\bigl(\mathbf{s},\max_{j}\varphi(\mathbf{f}_j,\mathbf{s})\bigr)\Bigr),\label{eq:ds}
+\end{equation}
+where the maximum is taken elementwise. The state features are $\mathbf{s}=\bigl(\tfrac{\vg-\vp}{5},\tfrac{\vv}{v_{\max}},\tfrac{\phi}{u_{\max}},\tfrac{\theta}{u_{\max}}\bigr)\in\R^6$. The obstacle features are $\mathbf{f}_j=\bigl(\tfrac{\mathbf{c}_j-\vp}{5},r_j+r_q,\tfrac12\min(\ell_j,5)\bigr)\in\R^4$. All hidden layers use ReLU. Giving $\varphi$ the state lets each obstacle be judged relative to the current motion.
+
+\subsubsection{Data and Training}
+The expert is NMPC-DCBF. We chose it over plain NMPC because it leaves more clearance, so a small imitation error does not immediately cause a collision. Data come only from simulation. The expert flew 1400 training and 200 validation episodes on random maps with random initial velocities up to 1~m/s per axis, which gives 139\,542 and 20\,068 state-action pairs. Test maps use separate random seeds. The loss is the Huber function $H_{0.1}$ of the normalized action error,
+\begin{equation}\mathcal{L}(w)=\mathbb{E}_{\mathcal{D}}\,H_{0.1}\bigl((\pi_w-\pi^\ast)/u_{\max}\bigr).\label{eq:loss}\end{equation}
+Model \eqref{eq:model} is symmetric under $(p_y,v_y,\phi,\phi_c)\to-(p_y,v_y,\phi,\phi_c)$, so each sample is mirrored with probability one half.
+
+\emph{Behavior cloning} (DS-BC) trains once on all expert data. \emph{DAgger}~\cite{ross2011} starts from 400 expert episodes. In each of six iterations it flies 300 new episodes with the current policy, asks the expert for the correct action at every second step, adds these labels to the data set and continues training. At a labelled step of iteration $i$, the expert action is applied with probability $0.5^i$. The final training run has 12\,000 gradient steps.
+
+\subsection{Baselines and Ablations}
+\emph{APF} is a potential field whose three gains were chosen from 36 combinations on validation maps. \emph{DS-sum} replaces the maximum in \eqref{eq:ds} with a sum. \emph{MLP} is a flat network with 35\,282 weights that receives the eight nearest obstacles, sorted by clearance and concatenated. DS-sum and MLP are trained with the same DAgger procedure.
+
 \bibliographystyle{IEEEtran}
 \bibliography{refs}
 \end{document}

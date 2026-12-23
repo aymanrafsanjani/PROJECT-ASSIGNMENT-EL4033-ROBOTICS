@@ -1,0 +1,67 @@
+\documentclass[journal]{IEEEtran}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath,amssymb,amsthm,booktabs,graphicx,cite,xcolor,tikz,url}
+\usepackage{array}
+\usepackage[hidelinks]{hyperref}
+\usetikzlibrary{arrows.meta,positioning}
+\newtheorem{prop}{Proposition}
+\newcommand{\todo}[1]{\textcolor{red}{[#1]}}
+\newcommand{\vx}{\mathbf{x}}\newcommand{\vu}{\mathbf{u}}\newcommand{\vp}{\mathbf{p}}\newcommand{\vv}{\mathbf{v}}
+\newcommand{\vo}{\mathbf{o}}\newcommand{\vg}{\mathbf{g}}\newcommand{\vz}{\mathbf{z}}\newcommand{\R}{\mathbb{R}}
+\graphicspath{{figures/}}\makeatletter\newcommand{\rawinput}[1]{\@@input #1 }\makeatother
+\begin{document}
+\title{Quadrotor Goal Reaching with Static Obstacle Avoidance in 2D Environments: NMPC versus Deep Sets}
+\author{Aliyah~Vida~Rahmah~(13223025), Naia~Prihallysta~(13223031), Raihan~Maulana~(13223056), Rifqi~Bambang~Ar~Rasyid~(13223052), and~Ayman~Rafsanjani~Natawijaya~(13223111)%
+\thanks{EL4033 Robotics, 2026-2027/I, Group \todo{number}. Code: \url{https://github.com/aymanrafsanjani/PROJECT-ASSIGNMENT-EL4033-ROBOTICS}. Video: \todo{YouTube link}.}}
+\markboth{EL4033 Robotics Project, December 2026}{}
+\maketitle
+\section{Problem Formulation and Modelling}
+\subsection{Task and Assumptions}
+A quadrotor starts at rest at $\vp_0$ in a planar workspace of about $10\times 8$~m and must stop at a goal $\vg$. The map contains $M$ circular obstacles $\vo_j=(\mathbf{c}_j,r_j)$, with center $\mathbf{c}_j\in\R^2$ and radius $r_j$. We assume that
+(A1)~altitude and yaw are held constant by separate loops;
+(A2)~an inner loop tracks roll and pitch commands with first-order dynamics;
+(A3)~the obstacles are static, and their positions and radii are measured; and
+(A4)~the state is measured, exactly in the nominal case and with noise in the robustness tests.
+
+\subsection{Quadrotor Model}
+The state is $\vx=(p_x,p_y,v_x,v_y,\phi,\theta)$ and the input is $\vu=(\phi_c,\theta_c)$. With zero yaw, Newton's second law for thrust $T$ along the body axis gives $m\ddot p_x=T\cos\phi\sin\theta$, $m\ddot p_y=-T\sin\phi$ and $m\ddot p_z=T\cos\phi\cos\theta-mg$. Constant altitude requires $T=mg/(\cos\phi\cos\theta)$. Substituting this and adding linear drag and a disturbance $\mathbf{w}$ gives
+\begin{align}
+\dot p_x&=v_x, & \dot v_x&=g\tan\theta-d\,v_x+w_x,\nonumber\\
+\dot p_y&=v_y, & \dot v_y&=-g\tan\phi/\cos\theta-d\,v_y+w_y,\label{eq:model}\\
+\dot\phi&=(k\phi_c-\phi)/\tau, & \dot\theta&=(k\theta_c-\theta)/\tau.\nonumber
+\end{align}
+Table~\ref{tab:param} lists the parameters. The tilt limit bounds the acceleration by $a_{\max}=g\tan u_{\max}=3.57$~m/s$^2$.
+
+\begin{table}[t]\centering\caption{Model, Controller and Training Parameters}\label{tab:param}
+\scriptsize\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}llll@{}}\toprule
+\multicolumn{2}{@{}l}{Vehicle}&\multicolumn{2}{l}{NMPC}\\\midrule
+gain $k$, time constant $\tau$&1, 0.15 s&$N$, $\Delta t$&20, 0.1 s\\
+drag $d$&0.25 s$^{-1}$&$Q$&diag(1, 1, .1, .1, .5, .5)\\
+tilt limit $u_{\max}$&$20^\circ$&$r_u$, $r_\Delta$&2, 2\\
+speed limit $v_{\max}$&3 m/s&margin $\delta$&0.20 m\\
+radius $r_q$&0.25 m&$\rho_1$, $\rho_2$&200, 200\\
+control period&0.05 s&$\gamma$ (NMPC / DCBF)&1 / 0.3\\\midrule
+\multicolumn{2}{@{}l}{Maps}&\multicolumn{2}{l}{Learning}\\\midrule
+$M$ (train, nominal)&3--8&weights (Deep Sets)&34\,882\\
+$M$ (dense)&9--12&batch, optimizer&512, AdamW\\
+obstacle radius&0.3--0.7 m&learning rate&$10^{-3}$, cosine\\
+free gap&$\geq$ 1.1 m&DAgger iterations&6\\\bottomrule
+\end{tabular}\end{table}
+
+\subsection{Formal Problem Statement}
+The clearance to obstacle $j$ is $\ell_j(\vp)=\|\vp-\mathbf{c}_j\|-r_j-r_q$. We seek a feedback law $\vu=\pi(\vx,\vg,\{\vo_j\}_{j=1}^M)$ that
+\begin{equation}
+\begin{aligned}\min_\pi\;& T_g\quad\text{s.t. }\eqref{eq:model},\;\|\vu(t)\|_\infty\le u_{\max},\;\ell_j(\vp(t))\ge0\;\forall j,t,\\
+&\|\vp(t)-\vg\|\le0.15~\text{m},\;\|\vv(t)\|\le0.2~\text{m/s},\\
+&\hspace{9em}\forall t\in[T_g-0.5~\text{s},\,T_g].\end{aligned}\label{eq:problem}
+\end{equation}
+The last constraints define arrival: the vehicle must stay in the goal set for 0.5~s. An episode is a \emph{success} if it arrives within 15~s without contact, a \emph{collision} if any $\ell_j<0$, and a \emph{timeout} otherwise.
+
+\subsection{Metrics}
+We report the success, collision and timeout rates, the arrival time $T_g$, the path ratio (flown length over straight-line distance), the minimum clearance, the control effort $\int\|\vu\|^2dt$, and the computation time per control step.
+
+\bibliographystyle{IEEEtran}
+\bibliography{refs}
+\end{document}

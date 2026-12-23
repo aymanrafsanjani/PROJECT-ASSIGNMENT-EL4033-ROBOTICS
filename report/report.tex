@@ -62,6 +62,24 @@ The last constraints define arrival: the vehicle must stay in the goal set for 0
 \subsection{Metrics}
 We report the success, collision and timeout rates, the arrival time $T_g$, the path ratio (flown length over straight-line distance), the minimum clearance, the control effort $\int\|\vu\|^2dt$, and the computation time per control step.
 
+\section{Methods}
+\subsection{Classical Approach: NMPC}
+At each step, NMPC solves
+\begin{align}
+\min_{\vx_k,\vu_k,s_k}\;&\sum_{k=0}^{N-1}\Bigl(\|\vx_k-\vx_g\|_Q^2+r_u\|\vu_k\|^2+r_\Delta\|\vu_k-\vu_{k-1}\|^2\nonumber\\[-4pt]
+&\qquad+\rho_1s_k+\rho_2s_k^2\Bigr)+\|\vx_N-\vx_g\|_P^2\label{eq:nmpc}\\
+\text{s.t. }&\vx_0=\vx(t),\quad\vx_{k+1}=F(\vx_k,\vu_k),\quad\|\vu_k\|_\infty\le u_{\max},\nonumber\\
+&h_j(\vx_{k+1})\ge(1-\gamma)h_j(\vx_k)-s_k,\quad j=1,\dots,M,\label{eq:dcbf}\\
+&v_{\max}^2-\|\vv_{k+1}\|^2\ge-s_k,\quad s_k\ge0,\nonumber
+\end{align}
+with $\vx_g=(\vg,\mathbf{0})$ and the barrier
+\begin{equation}h_j(\vx)=\|\vp-\mathbf{c}_j\|^2-(r_j+r_q+\delta)^2.\label{eq:h}\end{equation}
+$F$ is one fourth-order Runge--Kutta step of \eqref{eq:model} with $\mathbf{w}=0$. For $\gamma=1$, \eqref{eq:dcbf} is the usual distance constraint, and we call this controller \emph{NMPC}. For $\gamma=0.3$ it is the DCBF condition of~\cite{zeng2021}, and we call it \emph{NMPC-DCBF}. We set $\vu_{-1}$ to the measured attitude, so the law depends only on measured quantities.
+
+The terminal weight $P$ is the solution of the continuous algebraic Riccati equation of the hover linearization, divided by $\Delta t$ to match the summed stage cost. The horizon must cover a full stop. From $v_{\max}$, braking takes about $v_{\max}/a_{\max}+2\tau=1.14$~s and $v_{\max}^2/(2a_{\max})+v_{\max}\tau=1.71$~m, so we choose $N\Delta t=2$~s.
+
+The problem is transcribed by multiple shooting in CasADi~\cite{andersson2019} with 12 obstacle slots and solved with FATROP~\cite{vanroye2023}. Unused slots hold a distant dummy obstacle. The solver is warm started with the previous solution. If it fails, the shifted previous plan is applied.
+
 \bibliographystyle{IEEEtran}
 \bibliography{refs}
 \end{document}
